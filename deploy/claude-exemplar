@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Start a named Claude Code process connected to a personal Exemplar profile."""
+import getpass
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import uuid
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print("usage: claude-exemplar SESSION-NAME [claude options]\nSet EXEMPLAR_URL and optionally EXEMPLAR_TOKEN, or enter the token when prompted.")
+        return 0 if len(sys.argv) >= 2 else 2
+    url = os.environ.get("EXEMPLAR_URL", "").rstrip("/")
+    dest = urllib.parse.urlparse(url)
+    if not dest.hostname or dest.username or dest.query or dest.fragment or dest.path or not (
+        dest.scheme == "https" or (dest.scheme == "http" and dest.hostname in ("127.0.0.1", "localhost", "::1"))
+    ):
+        raise SystemExit("Set EXEMPLAR_URL to the https address of your Exemplar server.")
+    name = sys.argv[1].strip()
+    if not name or len(name) > 80:
+        raise SystemExit("Choose a session name of 1–80 characters.")
+    secret = os.environ.pop("EXEMPLAR_TOKEN", "") or getpass.getpass("Exemplar agent key: ")
+    if not secret.startswith("exp_") or not secret[4:].isalnum():
+        raise SystemExit("Use a personal agent key from Settings.")
+    headers = {"Authorization": "Bearer " + secret, "X-Exemplar-Run": uuid.uuid4().hex,
+               "X-Exemplar-Session-Name": urllib.parse.quote(name, safe="")}
+    with tempfile.TemporaryDirectory(prefix="exemplar-claude-") as folder:
+        path = os.path.join(folder, "connection.json")
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
+            json.dump({"mcpServers": {"exemplar": {"type": "http", "url": url + "/mcp", "headers": headers}}}, file)
+        try:
+            return subprocess.call(["claude", "--name", name, "--mcp-config", path, *sys.argv[2:]])
+        except FileNotFoundError:
+            raise SystemExit("Install Claude Code first.")
+
+if __name__ == "__main__":
+    raise SystemExit(main())

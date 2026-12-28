@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Build a static, self-contained release from a committed tree. Never installs it."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+USAGE = "usage: deploy/package-linux OUTPUT"
+
+def package(out):
+    if out.exists() or out.is_symlink() or not out.parent.is_dir():
+        raise ValueError("choose a new output directory under an existing parent")
+    env = {k:v for k,v in os.environ.items() if not k.startswith(("EXEMPLAR_", "SUT_"))}
+
+    def run(*cmd, cwd=None, extra=None):
+        return subprocess.run(cmd, cwd=cwd, env={**env, **(extra or {})}, check=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+
+    if run("git", "status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("commit tracked changes before packaging")
+    rev = run("git", "rev-parse", "--verify", "HEAD").decode().strip()
+    with tempfile.TemporaryDirectory(prefix="exemplar-source-") as scratch, \
+            tempfile.TemporaryDirectory(dir=out.parent, prefix=".exemplar-") as stage:
+        src = Path(scratch, "src")
+        src.mkdir()
+        archive = Path(scratch, "source.tar")
+        run("git", "archive", "-o", archive, rev)
+        with tarfile.open(archive) as tree:
+            tree.extractall(src, filter="data")
+        run("make", "ui", cwd=src)
+        publish = Path(stage, "package").absolute()
+        publish.mkdir(mode=0o700)
+        binary = publish / "exemplar"
+        run("go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false",
+            "-ldflags", f"-s -w -X main.version={rev}", "-o", binary, "./cmd/exemplar",
+            cwd=src, extra={"GOOS":"linux","GOARCH":"amd64","GOAMD64":"v1","CGO_ENABLED":"0","GOWORK":"off"})
+        binary.chmod(0o755)
+        with binary.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        manifest = json.dumps({"schema":"exemplar-package/v1","revision":rev,"target":"linux/amd64","sha256":digest},
+                              sort_keys=True)
+        (publish / "manifest.json").write_text(manifest + "\n", encoding="utf-8")
+        if out.exists() or out.is_symlink():
+            raise ValueError("output directory appeared during build")
+        publish.rename(out)
+    return manifest
+
+def main(args):
+    if args == ["--help"]:
+        print(USAGE)
+        return 0
+    if len(args) != 1 or not args[0] or args[0].startswith("-"):
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        print(package(Path(args[0])))
+        return 0
+    except subprocess.CalledProcessError as e:
+        message = f"{e.cmd[0]} failed with exit code {e.returncode}"
+    except ValueError as e:
+        message = str(e).splitlines()[0]
+    except (OSError, tarfile.TarError):
+        message = "check build tools and permissions on the output directory"
+    print(f"error: {message}", file=sys.stderr)
+    return 1
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

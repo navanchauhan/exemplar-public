@@ -1,0 +1,12 @@
+.work/
+node_modules/
+/bin/
+/data/
+/ui/dist/
+/internal/web/dist/
+/internal/libs/dist/
+.DS_Store
+*.db
+*.db-*
+.env
+__pycache__/

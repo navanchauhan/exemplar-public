@@ -1,0 +1,18 @@
+{
+  "schema": "command/v1",
+  "command": "deploy/package-linux",
+  "usage": "usage: deploy/package-linux OUTPUT",
+  "arguments": [{"name": "OUTPUT", "type": "new-directory"}],
+  "exits": {
+    "help": {"code": 0, "stdout": "usage", "stderr": ""},
+    "invalid": {"code": 2, "stdout": "", "stderr": "usage"},
+    "failed": {"code": 1, "stdout": "", "stderr": "error: <nonempty explanation>"},
+    "built": {"code": 0, "stdout": "manifest", "stderr": ""}
+  },
+  "manifest": {
+    "schema": "exemplar-package/v1",
+    "target": "linux/amd64",
+    "revision": "^[a-f0-9]{40}$",
+    "sha256": "^[a-f0-9]{64}$"
+  }
+}

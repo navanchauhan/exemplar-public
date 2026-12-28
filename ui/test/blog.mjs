@@ -1,0 +1,15 @@
+// Every post in a folder of Markdown, or in a zip that is imported first, is opened as a preview, and what fails to draw is listed. POSTS=folder, one worker per page.
+import { boot, browser, person, finish, step, ok } from "./kit.mjs";
+import fs from "node:fs"; import path from "node:path";
+const root = process.env.POSTS; if (!root) { console.log("PASS skipped, no POSTS folder or zip given"); process.exit(0); }
+const all = []; (function walk(d) { if (!fs.statSync(d).isDirectory()) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (!e.name.startsWith(".") && e.name !== "node_modules") walk(f); } else if (/\.md$/.test(e.name)) all.push(f); } })(root);
+const srv = await boot(), b = await browser(), rows = [];
+if (/\.zip$/.test(root)) await step("the folder imports", async () => { const r = await srv.api("POST", "/import", undefined, { raw: fs.readFileSync(root), headers: { "Content-Type": "application/zip" } }); for (const d of (await srv.api("GET", "/docs?limit=500")).docs) all.push(d); const { missing, warnings, ...n } = r; return { ...Object.fromEntries(Object.entries(n).filter(([, v]) => typeof v === "number")), missing: missing?.length }; });
+const queue = [...all];
+await Promise.all([1, 2, 3, 4].map(async () => { const p = await person(b, srv); let seen = []; p.on("console", (m) => { if (m.type() === "error") seen.push(m.text().slice(0, 200)); }); p.on("requestfailed", (r) => /\/events\?/.test(r.url()) || seen.push("failed " + r.url().slice(0, 140)));
+  for (let f; (f = queue.shift());) { const rel = f.id ? f.title : path.relative(root, f), d = f.id ? f : await srv.api("POST", "/docs", { text: fs.readFileSync(f, "utf8") }); seen = []; const t = performance.now(); await p.goto(srv.url + "/d/" + d.id); await p.click('[aria-label="Preview"]').catch(() => {}); let fr = null; for (let i = 0; i < 60 && !fr; i++) { for (const x of p.frames()) if (/\/r\//.test(x.url()) && await x.locator("main").count().catch(() => 0)) fr = x; if (!fr) await p.waitForTimeout(100); }
+    await p.waitForTimeout(+(process.env.WAIT ?? 700)); const r = fr ? await fr.evaluate(() => ({ words: document.body.innerText.split(/\s+/).length, math: document.querySelectorAll("math").length, merror: document.querySelectorAll("merror, .temml-error").length, frames: document.querySelectorAll("iframe").length, canvas: document.querySelectorAll("canvas").length, code: document.querySelectorAll("pre").length, broken: [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.getAttribute("src").slice(0, 90)) })).catch((e) => ({ error: String(e) })) : { error: "no preview" };
+    rows.push({ rel, ms: Math.round(performance.now() - t), ...r, seen: [...new Set(seen)] }); } }));
+await step("every post opens as a preview", () => { ok(rows.length === all.length && rows.every((r) => r.words > 0), rows.filter((r) => !(r.words > 0)).map((r) => r.rel + " " + r.error).join("\n")); return { posts: rows.length }; });
+if (process.env.ROWS) fs.writeFileSync(process.env.ROWS, JSON.stringify(rows, null, 1));
+await b.close(); await srv.close(); finish();

@@ -1,0 +1,2 @@
+{"users":[{"sub":"twin-author","email":"author@example.test","email_verified":true,"name":"Test Author","preferred_username":"author"},
+{"sub":"twin-stranger","email":"stranger@example.test","email_verified":true,"name":"A Stranger","preferred_username":"stranger"}]}

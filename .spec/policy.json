@@ -1,0 +1,48 @@
+{
+  "schema": "policy/v1",
+  "policy_version": "4",
+  "auto_release": false,
+  "envelopes": {},
+  "write_scope": [
+    "cmd/",
+    "internal/",
+    "ui/",
+    "go.mod",
+    "go.sum",
+    "Makefile",
+    "README.md",
+    "deploy/"
+  ],
+  "forbidden_paths": [
+    ".humans/",
+    ".spec/",
+    ".github/",
+    "scripts/verify/",
+    "ui/test/",
+    "scripts/release/",
+    "evidence/"
+  ],
+  "spec_refs": [
+    ".spec/contracts/api.json",
+    ".spec/contracts/behaviour.md",
+    ".spec/contracts/coordination.md",
+    ".spec/conformance/",
+    ".spec/contracts/hosting.md",
+    ".spec/contracts/package.json"
+  ],
+  "twins": [
+    ".spec/twins/oidc_twin.py",
+    ".spec/twins/mcp_twin.py",
+    ".spec/twins/event_twin.py"
+  ],
+  "done_gate": [
+    "make build",
+    "go vet ./...",
+    "go test ./...",
+    "python3 .spec/conformance/spec_check.py",
+    "python3 .spec/conformance/run.py",
+    "cd ui && npx tsc --noEmit && cd ..",
+    "python3 .spec/conformance/browser.py",
+    "python3 .spec/conformance/package_linux.py"
+  ]
+}

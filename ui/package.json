@@ -1,0 +1,53 @@
+{
+  "name": "exemplar-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/collab": "^6.1.1",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@lezer/common": "^1.5.0",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "dompurify": "^3.5.2",
+    "preact": "^11.3.0",
+    "temml": "^0.14.1"
+  },
+  "devDependencies": {
+    "@google/model-viewer": "^4.4.0",
+    "@observablehq/plot": "^0.6.19",
+    "chart.js": "^4.6.4",
+    "d3": "^7.9.2",
+    "esbuild": "^0.28.2",
+    "leaflet": "^1.9.4",
+    "mathjs": "^15.3.0",
+    "mermaid": "^13.0.0",
+    "playwright-core": "^1.66.1",
+    "plotly.js-dist-min": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "@google/model-viewer": {
+      "three": "$three"
+    }
+  }
+}

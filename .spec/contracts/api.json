@@ -1,0 +1,7769 @@
+{
+ "schema": "exemplar-contract/v1",
+ "title": "Exemplar HTTP API",
+ "auth": {
+  "link": "Authorization: Bearer exl_…  (one document, from a share link /s/<token>)",
+  "token": "Authorization: Bearer exp_… (the author's own agents)",
+  "session": "cookie set by Pocket ID sign-in",
+  "oauth": "Bearer exa_… restricted to the canonical MCP endpoint, granted by the Pocket ID author"
+ },
+ "identity_headers": {
+  "X-Exemplar-Name": "display name for attribution",
+  "X-Exemplar-Kind": "agent | human",
+  "X-Exemplar-Run": "Unique random value chosen at launcher startup, scoped to a credential. No authority.",
+  "X-Exemplar-Session-Name": "URL-escaped label for the current run."
+ },
+ "idempotency": "Idempotency-Key on any POST/PUT except import, the page runtime included, replays the first successful response for the same caller and route, for 7 days, with the header Idempotency-Replayed: true. A different body with the same key is 409 idempotency_mismatch. If the server stopped in the middle, the retry is 409 outcome_unknown and nothing is written. Reviews, threads and replies answer a replay with 200, replayed: true and the same header. Access is checked before any replay.",
+ "positions": "UTF-16 code units. Prefer quotes over positions.",
+ "mcp": {
+  "link": "/s/<token>/mcp",
+  "token": "/mcp with a bearer token",
+  "transport": "streamable HTTP",
+  "tools": [
+   "read_document",
+   "list_documents",
+   "create_document",
+   "write_document",
+   "read_file",
+   "write_files",
+   "list_feedback",
+   "submit_review",
+   "comment",
+   "reply",
+   "check_build",
+   "read_history",
+   "get_preview_url",
+   "whoami",
+   "get_profile",
+   "inbox",
+   "mark_inbox",
+   "get_thread",
+   "read_attachment",
+   "changes_since",
+   "wait_for_reply",
+   "list_collections",
+   "read_collection",
+   "create_collection",
+   "file_document",
+   "set_collection_home",
+   "list_projects",
+   "create_project",
+   "read_project",
+   "check_project",
+   "verification_history",
+   "list_orders",
+   "get_order",
+   "claim_order",
+   "update_order"
+  ],
+  "contracts": {
+   "whoami": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    },
+    "result": {
+     "$ref": "AgentIdentity"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "get_profile": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    },
+    "result": {
+     "type": "object",
+     "required": [
+      "id",
+      "name"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      }
+     }
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "inbox": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "unread": {
+       "type": "boolean"
+      },
+      "snoozed": {
+       "type": "boolean"
+      }
+     }
+    },
+    "result": {
+     "$ref": "MailList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "mark_inbox": {
+    "request": {
+     "type": "object",
+     "required": [
+      "ref",
+      "action"
+     ],
+     "properties": {
+      "ref": {
+       "type": "string"
+      },
+      "action": {
+       "type": "string",
+       "enum": [
+        "read",
+        "unread",
+        "snooze",
+        "unsnooze",
+        "follow",
+        "unfollow"
+       ]
+      },
+      "cursor": {
+       "type": "string"
+      },
+      "until": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Mail"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "get_thread": {
+    "request": {
+     "type": "object",
+     "required": [
+      "thread_id"
+     ],
+     "properties": {
+      "document_id": {
+       "type": "string"
+      },
+      "thread_id": {
+       "type": "string"
+      },
+      "project_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "ThreadDetail"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "read_attachment": {
+    "request": {
+     "type": "object",
+     "required": [
+      "attachment_id"
+     ],
+     "properties": {
+      "attachment_id": {
+       "type": "string"
+      },
+      "document_id": {
+       "type": "string"
+      },
+      "project_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Attachment"
+    },
+    "content": "text holding the result as JSON, then image or audio content, or an embedded resource for video",
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "changes_since": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "after": {
+       "type": "string"
+      },
+      "doc_id": {
+       "type": "string"
+      },
+      "thread_id": {
+       "type": "string"
+      },
+      "wait_ms": {
+       "type": "integer"
+      },
+      "project_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "ChangeList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "wait_for_reply": {
+    "request": {
+     "type": "object",
+     "required": [
+      "thread_id",
+      "after"
+     ],
+     "properties": {
+      "document_id": {
+       "type": "string"
+      },
+      "thread_id": {
+       "type": "string"
+      },
+      "after": {
+       "type": "string"
+      },
+      "wait_ms": {
+       "type": "integer"
+      },
+      "project_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "ChangeList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "reply": {
+    "request": {
+     "type": "object",
+     "required": [
+      "thread_id",
+      "body"
+     ],
+     "properties": {
+      "document_id": {
+       "type": "string"
+      },
+      "thread_id": {
+       "type": "string"
+      },
+      "body": {
+       "type": "string"
+      },
+      "after": {
+       "type": "string"
+      },
+      "request_id": {
+       "type": "string"
+      },
+      "project_id": {
+       "type": "string"
+      },
+      "attachments": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "name",
+         "content_base64"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "content_base64": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "result": {
+     "type": "string"
+    },
+    "error": {
+     "isError": true,
+     "content": "code and description"
+    }
+   },
+   "list_projects": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    },
+    "result": {
+     "$ref": "ProjectList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "create_project": {
+    "request": {
+     "type": "object",
+     "required": [
+      "documents"
+     ],
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "brief": {
+       "type": "string"
+      },
+      "requirements": {
+       "type": "string"
+      },
+      "documents": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sources": {
+       "type": "array",
+       "items": {
+        "$ref": "Source"
+       }
+      },
+      "checks": {
+       "type": "array",
+       "items": {
+        "$ref": "Criterion"
+       }
+      },
+      "request_id": {
+       "type": "string"
+      },
+      "collection_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Project"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "read_project": {
+    "request": {
+     "type": "object",
+     "required": [
+      "project_id"
+     ],
+     "properties": {
+      "project_id": {
+       "type": "string"
+      },
+      "revision": {
+       "type": "integer"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Project"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "check_project": {
+    "request": {
+     "type": "object",
+     "required": [
+      "project_id",
+      "doc_id"
+     ],
+     "properties": {
+      "project_id": {
+       "type": "string"
+      },
+      "doc_id": {
+       "type": "string"
+      },
+      "proposal_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Report"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "verification_history": {
+    "request": {
+     "type": "object",
+     "required": [
+      "project_id"
+     ],
+     "properties": {
+      "project_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "ReportList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "list_orders": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "doc_id": {
+       "type": "string"
+      },
+      "project_id": {
+       "type": "string"
+      },
+      "thread_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "OrderList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "get_order": {
+    "request": {
+     "type": "object",
+     "required": [
+      "order_id"
+     ],
+     "properties": {
+      "order_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Order"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "claim_order": {
+    "request": {
+     "type": "object",
+     "required": [
+      "order_id"
+     ],
+     "properties": {
+      "order_id": {
+       "type": "string"
+      },
+      "seconds": {
+       "type": "integer"
+      }
+     }
+    },
+    "result": {
+     "$ref": "OrderClaim"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "update_order": {
+    "request": {
+     "type": "object",
+     "required": [
+      "order_id",
+      "action"
+     ],
+     "properties": {
+      "order_id": {
+       "type": "string"
+      },
+      "action": {
+       "type": "string",
+       "enum": [
+        "renew",
+        "progress",
+        "block",
+        "release",
+        "submit",
+        "reissue",
+        "verify"
+       ]
+      },
+      "lease": {
+       "type": "string"
+      },
+      "seconds": {
+       "type": "integer"
+      },
+      "note": {
+       "type": "string"
+      },
+      "proposal_id": {
+       "type": "string"
+      },
+      "report_id": {
+       "type": "string"
+      },
+      "assignee": {
+       "type": "string"
+      },
+      "session_id": {
+       "type": "string"
+      },
+      "base_version": {
+       "type": "integer"
+      },
+      "project_pin": {
+       "type": "string"
+      },
+      "expected_sequence": {
+       "type": "integer"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Order"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "list_collections": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    },
+    "result": {
+     "$ref": "CollectionList"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "read_collection": {
+    "request": {
+     "type": "object",
+     "required": [
+      "collection_id"
+     ],
+     "properties": {
+      "collection_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "CollectionWork"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "set_collection_home": {
+    "request": {
+     "type": "object",
+     "required": [
+      "collection_id",
+      "document_id"
+     ],
+     "properties": {
+      "collection_id": {
+       "type": "string"
+      },
+      "document_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "$ref": "Collection"
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "create_collection": {
+    "request": {
+     "type": "object",
+     "required": [
+      "name"
+     ],
+     "properties": {
+      "name": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "type": "object",
+     "required": [
+      "collection",
+      "created"
+     ],
+     "properties": {
+      "collection": {
+       "$ref": "Collection"
+      },
+      "created": {
+       "type": "boolean"
+      }
+     }
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   },
+   "file_document": {
+    "request": {
+     "type": "object",
+     "required": [
+      "document_id",
+      "collection_id"
+     ],
+     "properties": {
+      "document_id": {
+       "type": "string"
+      },
+      "collection_id": {
+       "type": "string"
+      }
+     }
+    },
+    "result": {
+     "type": "object",
+     "required": [
+      "document_id",
+      "collection_id",
+      "changed"
+     ],
+     "properties": {
+      "document_id": {
+       "type": "string"
+      },
+      "collection_id": {
+       "type": "string"
+      },
+      "changed": {
+       "type": "boolean"
+      }
+     }
+    },
+    "error": {
+     "isError": true,
+     "content": "text, code followed by a colon and description"
+    }
+   }
+  },
+  "events": {
+   "events/list": {
+    "request": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "cursor": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "result": {
+     "type": "object",
+     "required": [
+      "events"
+     ],
+     "properties": {
+      "events": {
+       "type": "array",
+       "items": {
+        "$ref": "EventDefinition"
+       }
+      }
+     }
+    },
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "integer"
+      },
+      "message": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "reason": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "events/poll": {
+    "request": {
+     "type": "object",
+     "required": [
+      "name"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "enum": [
+        "inbox.updated",
+        "order.updated"
+       ]
+      },
+      "arguments": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "document_id": {
+         "type": "string"
+        },
+        "session_id": {
+         "type": "string"
+        },
+        "project_id": {
+         "type": "string"
+        }
+       }
+      },
+      "cursor": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxAgeMs": {
+       "type": "integer"
+      },
+      "maxEvents": {
+       "type": "integer"
+      }
+     }
+    },
+    "result": {
+     "$ref": "EventPoll"
+    },
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "integer"
+      },
+      "message": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "reason": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "events/stream": {
+    "request": {
+     "type": "object",
+     "required": [
+      "name"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "enum": [
+        "inbox.updated",
+        "order.updated"
+       ]
+      },
+      "arguments": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "document_id": {
+         "type": "string"
+        },
+        "session_id": {
+         "type": "string"
+        },
+        "project_id": {
+         "type": "string"
+        }
+       }
+      },
+      "cursor": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxAgeMs": {
+       "type": "integer"
+      }
+     }
+    },
+    "result": {
+     "stream": "text/event-stream",
+     "notifications": {
+      "events/active": {
+       "type": "object",
+       "required": [
+        "cursor",
+        "truncated",
+        "_meta"
+       ],
+       "properties": {
+        "cursor": {
+         "type": "string"
+        },
+        "truncated": {
+         "type": "boolean"
+        },
+        "_meta": {
+         "type": "object",
+         "required": [],
+         "properties": {}
+        }
+       }
+      },
+      "events/heartbeat": {
+       "type": "object",
+       "required": [
+        "cursor",
+        "_meta"
+       ],
+       "properties": {
+        "cursor": {
+         "type": "string"
+        },
+        "_meta": {
+         "type": "object",
+         "required": [],
+         "properties": {}
+        }
+       }
+      },
+      "events/event": {
+       "$ref": "Occurrence"
+      }
+     }
+    },
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "integer"
+      },
+      "message": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "reason": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "events/subscribe": {
+    "request": {
+     "type": "object",
+     "required": [
+      "name",
+      "delivery"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "enum": [
+        "inbox.updated",
+        "order.updated"
+       ]
+      },
+      "arguments": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "document_id": {
+         "type": "string"
+        },
+        "session_id": {
+         "type": "string"
+        },
+        "project_id": {
+         "type": "string"
+        }
+       }
+      },
+      "cursor": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxAgeMs": {
+       "type": "integer"
+      },
+      "delivery": {
+       "type": "object",
+       "required": [
+        "mode",
+        "url",
+        "secret"
+       ],
+       "properties": {
+        "mode": {
+         "type": "string",
+         "enum": [
+          "webhook"
+         ]
+        },
+        "url": {
+         "type": "string"
+        },
+        "secret": {
+         "type": "string"
+        }
+       }
+      },
+      "ttlMs": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "result": {
+     "$ref": "EventSubscription"
+    },
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "integer"
+      },
+      "message": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "reason": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "events/unsubscribe": {
+    "request": {
+     "type": "object",
+     "required": [
+      "name",
+      "delivery"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "enum": [
+        "inbox.updated",
+        "order.updated"
+       ]
+      },
+      "arguments": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "document_id": {
+         "type": "string"
+        },
+        "session_id": {
+         "type": "string"
+        },
+        "project_id": {
+         "type": "string"
+        }
+       }
+      },
+      "delivery": {
+       "type": "object",
+       "required": [
+        "mode",
+        "url"
+       ],
+       "properties": {
+        "mode": {
+         "type": "string",
+         "enum": [
+          "webhook"
+         ]
+        },
+        "url": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "result": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    },
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "integer"
+      },
+      "message": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "reason": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "callback": {
+   "method": "POST",
+   "headers": {
+    "webhook-id": {
+     "type": "string"
+    },
+    "webhook-signature": {
+     "type": "string"
+    },
+    "webhook-timestamp": {
+     "type": "string"
+    },
+    "X-MCP-Subscription-Id": {
+     "type": "string"
+    }
+   },
+   "request": {
+    "anyOf": [
+     {
+      "$ref": "Occurrence"
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "challenge"
+      ],
+      "properties": {
+       "type": {
+        "type": "string",
+        "enum": [
+         "verification"
+        ]
+       },
+       "challenge": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   },
+   "response": {
+    "verification": {
+     "type": "object",
+     "required": [
+      "challenge"
+     ],
+     "properties": {
+      "challenge": {
+       "type": "string"
+      }
+     }
+    },
+    "success": "2xx",
+    "terminal": [
+     410,
+     413
+    ],
+    "transient": "other errors"
+   }
+  }
+ },
+ "definitions": {
+  "Error": {
+   "type": "object",
+   "required": [
+    "error"
+   ],
+   "properties": {
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "details": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "Actor": {
+   "type": "object",
+   "required": [
+    "kind",
+    "name"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "owner",
+      "user",
+      "guest",
+      "agent",
+      "system"
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "via": {
+     "type": "string"
+    },
+    "agent_id": {
+     "type": "string"
+    },
+    "handle": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    }
+   }
+  },
+  "Anchor": {
+   "type": "object",
+   "required": [
+    "status",
+    "quote",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "attached",
+      "edited",
+      "moved",
+      "ambiguous",
+      "detached"
+     ]
+    },
+    "quote": {
+     "type": "string"
+    },
+    "from": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "to": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "prefix": {
+     "type": "string"
+    },
+    "suffix": {
+     "type": "string"
+    },
+    "current": {
+     "type": "string"
+    },
+    "candidates": {
+     "type": "integer"
+    }
+   }
+  },
+  "DocMeta": {
+   "type": "object",
+   "required": [
+    "id",
+    "title",
+    "version",
+    "created_at",
+    "updated_at",
+    "collection_id",
+    "parent_id",
+    "deleted_at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "updated_at": {
+     "type": "string"
+    },
+    "collection_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "parent_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "snippet": {
+     "type": "string"
+    },
+    "open_feedback": {
+     "type": "integer",
+     "description": "Absent for view access."
+    },
+    "words": {
+     "type": "integer"
+    }
+   }
+  },
+  "File": {
+   "type": "object",
+   "required": [
+    "path",
+    "size",
+    "sha256",
+    "mime"
+   ],
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "mime": {
+     "type": "string"
+    }
+   }
+  },
+  "Doc": {
+   "type": "object",
+   "required": [
+    "id",
+    "title",
+    "version",
+    "text",
+    "role",
+    "files",
+    "created_at",
+    "updated_at",
+    "collection_id",
+    "collection_name",
+    "parent_id",
+    "deleted_at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    },
+    "text": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string",
+     "enum": [
+      "view",
+      "comment",
+      "edit",
+      "owner"
+     ]
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "File"
+     }
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "updated_at": {
+     "type": "string"
+    },
+    "collection_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "collection_name": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "parent_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Update": {
+   "type": "object",
+   "required": [
+    "version",
+    "client_id",
+    "changes",
+    "author",
+    "kind",
+    "created_at"
+   ],
+   "properties": {
+    "version": {
+     "type": "integer"
+    },
+    "client_id": {
+     "type": "string"
+    },
+    "changes": {
+     "type": "array"
+    },
+    "author": {
+     "$ref": "Actor"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "edit",
+      "api",
+      "accept",
+      "revert",
+      "import",
+      "files",
+      "create"
+     ]
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array"
+    }
+   }
+  },
+  "Comment": {
+   "type": "object",
+   "required": [
+    "id",
+    "author",
+    "body",
+    "created_at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "author": {
+     "$ref": "Actor"
+    },
+    "body": {
+     "type": "string"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "replayed": {
+     "type": "boolean"
+    },
+    "attachments": {
+     "type": "array",
+     "items": {
+      "$ref": "Attachment"
+     }
+    }
+   }
+  },
+  "Thread": {
+   "type": "object",
+   "required": [
+    "id",
+    "kind",
+    "anchor",
+    "base_version",
+    "resolved",
+    "comments",
+    "author",
+    "created_at",
+    "review_id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "comment",
+      "question",
+      "document",
+      "proposal"
+     ]
+    },
+    "anchor": {
+     "anyOf": [
+      {
+       "$ref": "Anchor"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "resolved": {
+     "type": "boolean"
+    },
+    "comments": {
+     "type": "array",
+     "items": {
+      "$ref": "Comment"
+     }
+    },
+    "author": {
+     "$ref": "Actor"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "review_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "replayed": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Edit": {
+   "type": "object",
+   "required": [
+    "before",
+    "after",
+    "anchor"
+   ],
+   "properties": {
+    "before": {
+     "type": "string"
+    },
+    "after": {
+     "type": "string"
+    },
+    "anchor": {
+     "$ref": "Anchor"
+    }
+   }
+  },
+  "Proposal": {
+   "type": "object",
+   "required": [
+    "id",
+    "status",
+    "state",
+    "base_version",
+    "summary",
+    "edits",
+    "files",
+    "overlaps",
+    "author",
+    "created_at",
+    "review_id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "accepted",
+      "rejected"
+     ]
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "clean",
+      "stale",
+      "conflict",
+      "decided"
+     ]
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "summary": {
+     "type": "string"
+    },
+    "edits": {
+     "type": "array",
+     "items": {
+      "$ref": "Edit"
+     }
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "path",
+       "op",
+       "stale"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "op": {
+        "type": "string",
+        "enum": [
+         "add",
+         "modify",
+         "delete"
+        ]
+       },
+       "stale": {
+        "type": "boolean"
+       },
+       "sha256": {
+        "type": "string"
+       },
+       "base_sha": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "overlaps": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "author": {
+     "$ref": "Actor"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "review_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "applied_version": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "decided_by": {
+     "anyOf": [
+      {
+       "$ref": "Actor"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "thread_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Review": {
+   "type": "object",
+   "required": [
+    "id",
+    "summary",
+    "author",
+    "base_version",
+    "ignored",
+    "created_at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "summary": {
+     "type": "string"
+    },
+    "author": {
+     "$ref": "Actor"
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "ignored": {
+     "type": "boolean"
+    },
+    "created_at": {
+     "type": "string"
+    }
+   }
+  },
+  "Feedback": {
+   "type": "object",
+   "required": [
+    "version",
+    "reviews",
+    "threads",
+    "proposals",
+    "decisions"
+   ],
+   "properties": {
+    "version": {
+     "type": "integer"
+    },
+    "reviews": {
+     "type": "array",
+     "items": {
+      "$ref": "Review"
+     }
+    },
+    "threads": {
+     "type": "array",
+     "items": {
+      "$ref": "Thread"
+     }
+    },
+    "proposals": {
+     "type": "array",
+     "items": {
+      "$ref": "Proposal"
+     }
+    },
+    "decisions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "type",
+       "actor",
+       "created_at",
+       "ref"
+      ],
+      "properties": {
+       "type": {
+        "type": "string"
+       },
+       "actor": {
+        "$ref": "Actor"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "ref": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "Link": {
+   "type": "object",
+   "required": [
+    "id",
+    "role",
+    "label",
+    "url",
+    "mcp_url",
+    "expires_at",
+    "revoked_at",
+    "created_at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string",
+     "enum": [
+      "view",
+      "comment",
+      "edit"
+     ]
+    },
+    "label": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "mcp_url": {
+     "type": "string"
+    },
+    "expires_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "revoked_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "last_used_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Token": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "role",
+    "created_at",
+    "revoked_at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string",
+     "enum": [
+      "view",
+      "comment",
+      "edit"
+     ]
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "revoked_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "token": {
+     "type": "string"
+    },
+    "collection_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "expires_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "agent_id": {
+     "type": "string"
+    }
+   }
+  },
+  "Collection": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "count",
+    "home_doc_id",
+    "project"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer"
+    },
+    "home_doc_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "required": [
+        "revision",
+        "pin"
+       ],
+       "properties": {
+        "revision": {
+         "type": "integer"
+        },
+        "pin": {
+         "type": "string"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "Page": {
+   "type": "object",
+   "required": [
+    "slug",
+    "url",
+    "audience",
+    "version",
+    "capabilities",
+    "views",
+    "visitors"
+   ],
+   "properties": {
+    "slug": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "audience": {
+     "type": "string",
+     "enum": [
+      "anyone",
+      "signed-in",
+      "owner"
+     ]
+    },
+    "version": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "capabilities": {
+     "type": "object"
+    },
+    "views": {
+     "type": "integer"
+    },
+    "visitors": {
+     "type": "integer"
+    }
+   }
+  },
+  "Build": {
+   "type": "object",
+   "required": [
+    "ok",
+    "figures"
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    },
+    "figures": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "path",
+       "ok",
+       "errors"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "errors": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "text"
+         ],
+         "properties": {
+          "text": {
+           "type": "string"
+          },
+          "file": {
+           "type": "string"
+          },
+          "line": {
+           "type": "integer"
+          },
+          "column": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "ImportReport": {
+   "type": "object",
+   "required": [
+    "documents",
+    "created",
+    "updated",
+    "unchanged",
+    "collections",
+    "assets",
+    "asset_bytes",
+    "links_rewritten",
+    "warnings"
+   ],
+   "properties": {
+    "documents": {
+     "type": "integer"
+    },
+    "created": {
+     "type": "integer"
+    },
+    "updated": {
+     "type": "integer"
+    },
+    "unchanged": {
+     "type": "integer"
+    },
+    "collections": {
+     "type": "integer"
+    },
+    "assets": {
+     "type": "integer"
+    },
+    "asset_bytes": {
+     "type": "integer"
+    },
+    "links_rewritten": {
+     "type": "integer"
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "AgentSession": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "last_seen",
+    "active"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "last_seen": {
+     "type": "string"
+    },
+    "active": {
+     "type": "boolean"
+    }
+   }
+  },
+  "AgentProfile": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "handle",
+    "sessions",
+    "disabled"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "handle": {
+     "type": "string"
+    },
+    "sessions": {
+     "type": "array",
+     "items": {
+      "$ref": "AgentSession"
+     }
+    },
+    "disabled": {
+     "type": "boolean"
+    }
+   }
+  },
+  "AgentIdentity": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "handle",
+    "role",
+    "session_id",
+    "collection_id",
+    "doc_id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "handle": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "collection_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "doc_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "Activity": {
+   "type": "object",
+   "required": [
+    "id",
+    "cursor",
+    "doc_id",
+    "title",
+    "ref",
+    "kind",
+    "actor",
+    "created_at",
+    "summary"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "doc_id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "actor": {
+     "$ref": "Actor"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "summary": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "thread_id": {
+     "type": "string"
+    },
+    "project_id": {
+     "type": "string"
+    }
+   }
+  },
+  "Mail": {
+   "type": "object",
+   "required": [
+    "event",
+    "unread",
+    "reason",
+    "following"
+   ],
+   "properties": {
+    "event": {
+     "$ref": "Activity"
+    },
+    "unread": {
+     "type": "boolean"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "following": {
+     "type": "boolean"
+    },
+    "snoozed_until": {
+     "type": "string"
+    }
+   }
+  },
+  "MailList": {
+   "type": "object",
+   "required": [
+    "items",
+    "cursor"
+   ],
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "Mail"
+     }
+    },
+    "cursor": {
+     "type": "string"
+    }
+   }
+  },
+  "ChangeList": {
+   "type": "object",
+   "required": [
+    "events",
+    "cursor",
+    "more"
+   ],
+   "properties": {
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "Activity"
+     }
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "more": {
+     "type": "boolean"
+    }
+   }
+  },
+  "MailAction": {
+   "type": "object",
+   "required": [
+    "action"
+   ],
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "read",
+      "unread",
+      "snooze",
+      "unsnooze",
+      "follow",
+      "unfollow"
+     ]
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "until": {
+     "type": "string"
+    }
+   }
+  },
+  "ThreadDetail": {
+   "type": "object",
+   "required": [
+    "version",
+    "latest"
+   ],
+   "properties": {
+    "doc_id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    },
+    "latest": {
+     "type": "string"
+    },
+    "thread": {
+     "$ref": "Thread"
+    },
+    "proposal": {
+     "$ref": "Proposal"
+    },
+    "review": {
+     "$ref": "Review"
+    },
+    "project_id": {
+     "type": "string"
+    }
+   }
+  },
+  "Source": {
+   "type": "object",
+   "required": [
+    "id",
+    "title",
+    "text"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    }
+   }
+  },
+  "Criterion": {
+   "type": "object",
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "contains",
+      "excludes",
+      "words_at_most",
+      "quote",
+      "citation",
+      "calculation",
+      "csv_total",
+      "slides",
+      "figure",
+      "judgment"
+     ]
+    },
+    "label": {
+     "type": "string"
+    },
+    "value": {
+     "type": "string"
+    },
+    "source_id": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "expression": {
+     "type": "string"
+    },
+    "column": {
+     "type": "string"
+    }
+   }
+  },
+  "ProjectInput": {
+   "type": "object",
+   "required": [
+    "name",
+    "brief",
+    "requirements",
+    "documents"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "brief": {
+     "type": "string"
+    },
+    "requirements": {
+     "type": "string"
+    },
+    "documents": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "Source"
+     }
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "$ref": "Criterion"
+     }
+    },
+    "expected_revision": {
+     "type": "integer"
+    }
+   }
+  },
+  "Project": {
+   "type": "object",
+   "required": [
+    "name",
+    "brief",
+    "requirements",
+    "documents",
+    "sources",
+    "checks",
+    "id",
+    "revision",
+    "pin",
+    "created_at"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "brief": {
+     "type": "string"
+    },
+    "requirements": {
+     "type": "string"
+    },
+    "documents": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "Source"
+     }
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "$ref": "Criterion"
+     }
+    },
+    "id": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "integer"
+    },
+    "pin": {
+     "type": "string"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "created_by": {
+     "$ref": "Actor"
+    },
+    "replayed": {
+     "type": "boolean"
+    }
+   }
+  },
+  "ProjectList": {
+   "type": "object",
+   "required": [
+    "projects"
+   ],
+   "properties": {
+    "projects": {
+     "type": "array",
+     "items": {
+      "$ref": "Project"
+     }
+    }
+   }
+  },
+  "Assessment": {
+   "type": "object",
+   "required": [
+    "kind",
+    "label",
+    "status",
+    "enforcement",
+    "detail"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "PASS",
+      "FAIL",
+      "REVIEW"
+     ]
+    },
+    "enforcement": {
+     "type": "string",
+     "enum": [
+      "mechanical",
+      "advisory"
+     ]
+    },
+    "detail": {
+     "type": "string"
+    }
+   }
+  },
+  "Report": {
+   "type": "object",
+   "required": [
+    "id",
+    "project_id",
+    "project_revision",
+    "project_pin",
+    "doc_id",
+    "version",
+    "created_at",
+    "checks",
+    "verdict",
+    "actor"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "project_id": {
+     "type": "string"
+    },
+    "project_revision": {
+     "type": "integer"
+    },
+    "project_pin": {
+     "type": "string"
+    },
+    "doc_id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    },
+    "proposal_id": {
+     "type": "string"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "$ref": "Assessment"
+     }
+    },
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "PASS",
+      "FAIL",
+      "REVIEW"
+     ]
+    },
+    "actor": {
+     "$ref": "Actor"
+    }
+   }
+  },
+  "ReportList": {
+   "type": "object",
+   "required": [
+    "reports"
+   ],
+   "properties": {
+    "reports": {
+     "type": "array",
+     "items": {
+      "$ref": "Report"
+     }
+    }
+   }
+  },
+  "RunChecks": {
+   "type": "object",
+   "required": [
+    "doc_id"
+   ],
+   "properties": {
+    "doc_id": {
+     "type": "string"
+    },
+    "proposal_id": {
+     "type": "string"
+    }
+   }
+  },
+  "OrderInput": {
+   "type": "object",
+   "required": [
+    "doc_id",
+    "base_version",
+    "goal",
+    "acceptance",
+    "assignee",
+    "scope"
+   ],
+   "properties": {
+    "doc_id": {
+     "type": "string"
+    },
+    "project_id": {
+     "type": "string"
+    },
+    "project_pin": {
+     "type": "string"
+    },
+    "thread_id": {
+     "type": "string"
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "goal": {
+     "type": "string"
+    },
+    "acceptance": {
+     "type": "string"
+    },
+    "assignee": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "scope": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "dependencies": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "OrderEvent": {
+   "type": "object",
+   "required": [
+    "action",
+    "actor",
+    "at",
+    "note",
+    "base_version",
+    "assignee"
+   ],
+   "properties": {
+    "action": {
+     "type": "string"
+    },
+    "actor": {
+     "$ref": "Actor"
+    },
+    "at": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "project_pin": {
+     "type": "string"
+    },
+    "assignee": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "report_id": {
+     "type": "string"
+    },
+    "proposal_id": {
+     "type": "string"
+    }
+   }
+  },
+  "OrderReceipt": {
+   "type": "object",
+   "required": [
+    "id",
+    "at",
+    "author",
+    "note",
+    "base_version",
+    "verdict"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "at": {
+     "type": "string"
+    },
+    "author": {
+     "$ref": "Actor"
+    },
+    "note": {
+     "type": "string"
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "project_pin": {
+     "type": "string"
+    },
+    "report_id": {
+     "type": "string"
+    },
+    "proposal_id": {
+     "type": "string"
+    },
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "PASS",
+      "REVIEW"
+     ]
+    }
+   }
+  },
+  "Order": {
+   "type": "object",
+   "required": [
+    "id",
+    "doc_id",
+    "base_version",
+    "goal",
+    "acceptance",
+    "assignee",
+    "scope",
+    "dependencies",
+    "status",
+    "state",
+    "history",
+    "sequence",
+    "created_at"
+   ],
+   "properties": {
+    "doc_id": {
+     "type": "string"
+    },
+    "project_id": {
+     "type": "string"
+    },
+    "project_pin": {
+     "type": "string"
+    },
+    "thread_id": {
+     "type": "string"
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "goal": {
+     "type": "string"
+    },
+    "acceptance": {
+     "type": "string"
+    },
+    "assignee": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "scope": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "dependencies": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "id": {
+     "type": "string"
+    },
+    "created_at": {
+     "type": "string"
+    },
+    "history": {
+     "type": "array",
+     "items": {
+      "$ref": "OrderEvent"
+     }
+    },
+    "sequence": {
+     "type": "integer"
+    },
+    "holder": {
+     "$ref": "Actor"
+    },
+    "lease_until": {
+     "type": "string"
+    },
+    "proposal_id": {
+     "type": "string"
+    },
+    "report_id": {
+     "type": "string"
+    },
+    "receipt": {
+     "$ref": "OrderReceipt"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "OPEN",
+      "STALE",
+      "BLOCKED",
+      "VERIFIED"
+     ]
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "waiting",
+      "ready",
+      "claimed",
+      "blocked",
+      "stale",
+      "review",
+      "verified"
+     ]
+    }
+   }
+  },
+  "OrderList": {
+   "type": "object",
+   "required": [
+    "orders"
+   ],
+   "properties": {
+    "orders": {
+     "type": "array",
+     "items": {
+      "$ref": "Order"
+     }
+    }
+   }
+  },
+  "OrderClaim": {
+   "type": "object",
+   "required": [
+    "order",
+    "lease"
+   ],
+   "properties": {
+    "order": {
+     "$ref": "Order"
+    },
+    "lease": {
+     "type": "string"
+    }
+   }
+  },
+  "ClaimInput": {
+   "type": "object",
+   "required": [],
+   "properties": {
+    "seconds": {
+     "type": "integer"
+    }
+   }
+  },
+  "OrderAction": {
+   "type": "object",
+   "required": [
+    "action"
+   ],
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "renew",
+      "progress",
+      "block",
+      "release",
+      "submit",
+      "reissue",
+      "verify"
+     ]
+    },
+    "lease": {
+     "type": "string"
+    },
+    "seconds": {
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "proposal_id": {
+     "type": "string"
+    },
+    "report_id": {
+     "type": "string"
+    },
+    "assignee": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "base_version": {
+     "type": "integer"
+    },
+    "project_pin": {
+     "type": "string"
+    },
+    "expected_sequence": {
+     "type": "integer"
+    }
+   }
+  },
+  "OAuthError": {
+   "type": "object",
+   "required": [
+    "error"
+   ],
+   "properties": {
+    "error": {
+     "type": "string"
+    },
+    "error_description": {
+     "type": "string"
+    }
+   }
+  },
+  "Subscription": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "agent_id",
+    "token_id",
+    "destination",
+    "expires_at",
+    "failures"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "agent_id": {
+     "type": "string"
+    },
+    "token_id": {
+     "type": "string"
+    },
+    "destination": {
+     "type": "string"
+    },
+    "expires_at": {
+     "type": "string"
+    },
+    "failures": {
+     "type": "integer"
+    },
+    "document_id": {
+     "type": "string"
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "project_id": {
+     "type": "string"
+    }
+   }
+  },
+  "Occurrence": {
+   "type": "object",
+   "required": [
+    "eventId",
+    "name",
+    "timestamp",
+    "data",
+    "cursor"
+   ],
+   "properties": {
+    "eventId": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string",
+     "enum": [
+      "inbox.updated",
+      "order.updated"
+     ]
+    },
+    "timestamp": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "data": {
+     "type": "object",
+     "required": [
+      "document_id",
+      "ref",
+      "kind"
+     ],
+     "properties": {
+      "document_id": {
+       "type": "string"
+      },
+      "ref": {
+       "type": "string"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "session_id": {
+       "type": "string"
+      },
+      "project_id": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "EventPoll": {
+   "type": "object",
+   "required": [
+    "events",
+    "cursor",
+    "truncated",
+    "hasMore",
+    "nextPollMs"
+   ],
+   "properties": {
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "Occurrence"
+     }
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    },
+    "hasMore": {
+     "type": "boolean"
+    },
+    "nextPollMs": {
+     "type": "integer"
+    }
+   }
+  },
+  "EventSubscription": {
+   "type": "object",
+   "required": [
+    "id",
+    "refreshBefore",
+    "cursor",
+    "truncated"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "refreshBefore": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   }
+  },
+  "EventDefinition": {
+   "type": "object",
+   "required": [
+    "name",
+    "description",
+    "delivery",
+    "inputSchema",
+    "payloadSchema"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "enum": [
+      "inbox.updated",
+      "order.updated"
+     ]
+    },
+    "description": {
+     "type": "string"
+    },
+    "delivery": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "poll",
+       "push",
+       "webhook"
+      ]
+     }
+    },
+    "inputSchema": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    },
+    "payloadSchema": {
+     "type": "object",
+     "required": [],
+     "properties": {}
+    }
+   }
+  },
+  "ProjectThreads": {
+   "type": "object",
+   "required": [
+    "project_id",
+    "revision",
+    "threads"
+   ],
+   "properties": {
+    "project_id": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "integer"
+    },
+    "threads": {
+     "type": "array",
+     "items": {
+      "$ref": "Thread"
+     }
+    }
+   }
+  },
+  "CollectionList": {
+   "type": "object",
+   "required": [
+    "collections"
+   ],
+   "properties": {
+    "collections": {
+     "type": "array",
+     "items": {
+      "$ref": "Collection"
+     }
+    }
+   }
+  },
+  "CollectionPage": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "count",
+    "home_doc_id",
+    "project",
+    "documents"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer"
+    },
+    "home_doc_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "required": [
+        "revision",
+        "pin"
+       ],
+       "properties": {
+        "revision": {
+         "type": "integer"
+        },
+        "pin": {
+         "type": "string"
+        }
+       }
+      }
+     ]
+    },
+    "documents": {
+     "type": "array",
+     "items": {
+      "$ref": "DocMeta"
+     }
+    }
+   }
+  },
+  "CollectionWork": {
+   "type": "object",
+   "required": [
+    "collection",
+    "project",
+    "documents",
+    "orders",
+    "reports",
+    "threads"
+   ],
+   "properties": {
+    "collection": {
+     "$ref": "Collection"
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "Project"
+      }
+     ]
+    },
+    "documents": {
+     "type": "array",
+     "items": {
+      "$ref": "DocMeta"
+     }
+    },
+    "orders": {
+     "type": "array",
+     "items": {
+      "$ref": "Order"
+     }
+    },
+    "reports": {
+     "type": "array",
+     "items": {
+      "$ref": "Report"
+     }
+    },
+    "threads": {
+     "type": "array",
+     "items": {
+      "$ref": "Thread"
+     }
+    }
+   }
+  },
+  "Live": {
+   "type": "object",
+   "required": [
+    "state",
+    "collection_id",
+    "files_pin"
+   ],
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "off",
+      "on",
+      "changed"
+     ]
+    },
+    "collection_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "files_pin": {
+     "type": "string"
+    }
+   }
+  },
+  "Attachment": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "type",
+    "size",
+    "sha256"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "image/png",
+      "image/jpeg",
+      "image/gif",
+      "image/webp",
+      "image/avif",
+      "video/mp4",
+      "video/quicktime",
+      "video/webm",
+      "audio/mpeg",
+      "audio/mp4",
+      "audio/aac",
+      "audio/wav",
+      "audio/ogg",
+      "audio/flac",
+      "audio/webm"
+     ]
+    },
+    "size": {
+     "type": "integer"
+    },
+    "sha256": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ "endpoints": [
+  {
+   "id": "health",
+   "method": "GET",
+   "path": "/healthz",
+   "min_role": "none",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "ok",
+      "version"
+     ],
+     "properties": {
+      "ok": {
+       "type": "boolean"
+      },
+      "version": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "me",
+   "method": "GET",
+   "path": "/api/v1/me",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "kind",
+      "name",
+      "role",
+      "doc_id"
+     ],
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "owner",
+        "user",
+        "guest",
+        "agent"
+       ]
+      },
+      "name": {
+       "type": "string"
+      },
+      "role": {
+       "type": "string"
+      },
+      "doc_id": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    },
+    "401": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "docs.list",
+   "method": "GET",
+   "path": "/api/v1/docs",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "docs"
+     ],
+     "properties": {
+      "docs": {
+       "type": "array",
+       "items": {
+        "$ref": "DocMeta"
+       }
+      }
+     }
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: q, collection, trash. A link sees only its own document."
+  },
+  {
+   "id": "docs.create",
+   "method": "POST",
+   "path": "/api/v1/docs",
+   "min_role": "owner|token:edit",
+   "responses": {
+    "200": {
+     "$ref": "Doc"
+    },
+    "201": {
+     "$ref": "Doc"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "collection_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "parent_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "note": "A repeated id returns the existing document unchanged with 200."
+  },
+  {
+   "id": "docs.get",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "$ref": "Doc"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: version"
+  },
+  {
+   "id": "docs.write",
+   "method": "PUT",
+   "path": "/api/v1/docs/{doc}/content",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "version",
+      "changed"
+     ],
+     "properties": {
+      "version": {
+       "type": "integer"
+      },
+      "changed": {
+       "type": "boolean"
+      },
+      "merged": {
+       "type": "boolean"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "text",
+     "base_version"
+    ],
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "base_version": {
+      "type": "integer"
+     },
+     "merge": {
+      "type": "boolean"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   },
+   "note": "A stale base_version is refused with 409 stale_base. merge:true applies only when no later work is touched."
+  },
+  {
+   "id": "docs.patch",
+   "method": "PATCH",
+   "path": "/api/v1/docs/{doc}",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "$ref": "DocMeta"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "collection_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "parent_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "note": "403 would_share when an agent would move a document into a collection that a working credential is limited to. Nothing is applied."
+  },
+  {
+   "id": "docs.trash",
+   "method": "DELETE",
+   "path": "/api/v1/docs/{doc}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "DocMeta"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "docs.recover",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/recover",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "DocMeta"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "updates.push",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/updates",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "version"
+     ],
+     "properties": {
+      "version": {
+       "type": "integer"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "version",
+     "client_id",
+     "updates"
+    ],
+    "properties": {
+     "version": {
+      "type": "integer"
+     },
+     "client_id": {
+      "type": "string"
+     },
+     "updates": {
+      "type": "array",
+      "items": {
+       "type": "array"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "updates.pull",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/updates",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "version",
+      "updates"
+     ],
+     "properties": {
+      "version": {
+       "type": "integer"
+      },
+      "updates": {
+       "type": "array",
+       "items": {
+        "$ref": "Update"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: since"
+  },
+  {
+   "id": "events",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/events",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "stream": "text/event-stream"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "note": "events: hello, update, feedback, presence, revoked. The stream ends when access ends."
+  },
+  {
+   "id": "history",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/history",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "version",
+      "revisions"
+     ],
+     "properties": {
+      "version": {
+       "type": "integer"
+      },
+      "revisions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "version",
+         "from_version",
+         "author",
+         "kind",
+         "created_at"
+        ],
+        "properties": {
+         "version": {
+          "type": "integer"
+         },
+         "from_version": {
+          "type": "integer"
+         },
+         "author": {
+          "$ref": "Actor"
+         },
+         "kind": {
+          "type": "string"
+         },
+         "created_at": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "diff",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/diff",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "from",
+      "to",
+      "segments",
+      "files"
+     ],
+     "properties": {
+      "from": {
+       "type": "integer"
+      },
+      "to": {
+       "type": "integer"
+      },
+      "segments": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "op",
+         "text"
+        ],
+        "properties": {
+         "op": {
+          "type": "string",
+          "enum": [
+           "equal",
+           "insert",
+           "delete"
+          ]
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      },
+      "files": {
+       "type": "array"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: from, to"
+  },
+  {
+   "id": "revert",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/revert",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "version"
+     ],
+     "properties": {
+      "version": {
+       "type": "integer"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "version"
+    ],
+    "properties": {
+     "version": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "id": "files.get",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/files/{path}",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "binary": true
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "query_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "version": {
+      "type": "integer"
+     },
+     "proposal": {
+      "type": "string"
+     }
+    }
+   },
+   "note": "proposal reads the file as that proposal leaves it and needs comment access. X-Content-SHA256 is the digest of the bytes returned."
+  },
+  {
+   "id": "files.put",
+   "method": "PUT",
+   "path": "/api/v1/docs/{doc}/files/{path}",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "$ref": "File"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: base_sha"
+  },
+  {
+   "id": "files.batch",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/files",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "version",
+      "files"
+     ],
+     "properties": {
+      "version": {
+       "type": "integer"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "$ref": "File"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "files"
+    ],
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "path"
+       ],
+       "properties": {
+        "path": {
+         "type": "string"
+        },
+        "content": {
+         "type": "string"
+        },
+        "content_base64": {
+         "type": "string"
+        },
+        "delete": {
+         "type": "boolean"
+        },
+        "base_sha": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "note": "All files change together or none do."
+  },
+  {
+   "id": "build",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/build",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "$ref": "Build"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: proposal"
+  },
+  {
+   "id": "feedback",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/feedback",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Feedback"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "reviews.create",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/reviews",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "review_id",
+      "replayed"
+     ],
+     "properties": {
+      "review_id": {
+       "type": "string"
+      },
+      "replayed": {
+       "type": "boolean"
+      }
+     }
+    },
+    "201": {
+     "type": "object",
+     "required": [
+      "review_id",
+      "replayed"
+     ],
+     "properties": {
+      "review_id": {
+       "type": "string"
+      },
+      "replayed": {
+       "type": "boolean"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "base_version",
+     "summary"
+    ],
+    "properties": {
+     "base_version": {
+      "type": "integer"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "comments": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "body"
+       ],
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "quote": {
+         "type": "string"
+        },
+        "prefix": {
+         "type": "string"
+        },
+        "suffix": {
+         "type": "string"
+        },
+        "occurrence": {
+         "type": "integer"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "comment",
+          "question",
+          "document"
+         ]
+        },
+        "from": {
+         "type": "integer"
+        },
+        "to": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "proposals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [],
+       "properties": {
+        "summary": {
+         "type": "string"
+        },
+        "edits": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "replace"
+          ],
+          "properties": {
+           "replace": {
+            "type": "string"
+           },
+           "quote": {
+            "type": "string"
+           },
+           "prefix": {
+            "type": "string"
+           },
+           "suffix": {
+            "type": "string"
+           },
+           "occurrence": {
+            "type": "integer"
+           },
+           "from": {
+            "type": "integer"
+           },
+           "to": {
+            "type": "integer"
+           }
+          }
+         }
+        },
+        "insert_after": {
+         "type": "string"
+        },
+        "files": {
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   },
+   "note": "Atomic. Honours Idempotency-Key. An ambiguous or missing quote refuses the whole review with 422."
+  },
+  {
+   "id": "threads.create",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/threads",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Thread"
+    },
+    "201": {
+     "$ref": "Thread"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    },
+    "415": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "quote": {
+      "type": "string"
+     },
+     "prefix": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "occurrence": {
+      "type": "integer"
+     },
+     "base_version": {
+      "type": "integer"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "from": {
+      "type": "integer"
+     },
+     "to": {
+      "type": "integer"
+     }
+    }
+   },
+   "multipart": {
+    "message": "the request above as JSON",
+    "file": "one part per file, at most 10, 64 MB each and 100 MB together"
+   }
+  },
+  {
+   "id": "threads.reply",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/threads/{thread}/replies",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Comment"
+    },
+    "201": {
+     "$ref": "Comment"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    },
+    "415": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "after": {
+      "type": "string"
+     }
+    }
+   },
+   "note": "{thread} may be a proposal id. The first reply opens that proposal's thread, which has kind proposal and the proposal's id.",
+   "multipart": {
+    "message": "the request above as JSON",
+    "file": "one part per file, at most 10, 64 MB each and 100 MB together"
+   }
+  },
+  {
+   "id": "threads.resolve",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/threads/{thread}/resolve",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Thread"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "threads.reopen",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/threads/{thread}/reopen",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Thread"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "proposals.decide",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/proposals/{proposal}/decision",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "proposal",
+      "version",
+      "replayed"
+     ],
+     "properties": {
+      "proposal": {
+       "$ref": "Proposal"
+      },
+      "version": {
+       "type": "integer"
+      },
+      "replayed": {
+       "type": "boolean"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "reject",
+       "reopen"
+      ]
+     },
+     "resolution": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "expected_version": {
+      "type": "integer"
+     }
+    }
+   },
+   "note": "409 needs_reconciliation when the target changed; send resolution (one final text per edit) with expected_version to reconcile. 409 already_decided for a contradictory repeat."
+  },
+  {
+   "id": "reviews.ignore",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/reviews/{review}/ignore",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "$ref": "Review"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "reviews.restore",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/reviews/{review}/unignore",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "$ref": "Review"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "links.list",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/links",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "links"
+     ],
+     "properties": {
+      "links": {
+       "type": "array",
+       "items": {
+        "$ref": "Link"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "links.create",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/links",
+   "min_role": "owner",
+   "responses": {
+    "201": {
+     "$ref": "Link"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "role"
+    ],
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "view",
+       "comment",
+       "edit"
+      ]
+     },
+     "label": {
+      "type": "string"
+     },
+     "expires_in": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 315360000
+     },
+     "expires_at": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "links.revoke",
+   "method": "DELETE",
+   "path": "/api/v1/docs/{doc}/links/{link}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Link"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "tokens.list",
+   "method": "GET",
+   "path": "/api/v1/tokens",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "tokens"
+     ],
+     "properties": {
+      "tokens": {
+       "type": "array",
+       "items": {
+        "$ref": "Token"
+       }
+      }
+     }
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "tokens.create",
+   "method": "POST",
+   "path": "/api/v1/tokens",
+   "min_role": "owner",
+   "responses": {
+    "201": {
+     "$ref": "Token"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "name",
+     "role"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "collection_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expires_in": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 315360000
+     },
+     "expires_at": {
+      "type": "string"
+     },
+     "agent_id": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "tokens.revoke",
+   "method": "DELETE",
+   "path": "/api/v1/tokens/{token}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Token"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "collections.list",
+   "method": "GET",
+   "path": "/api/v1/collections",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "collections"
+     ],
+     "properties": {
+      "collections": {
+       "type": "array",
+       "items": {
+        "$ref": "Collection"
+       }
+      }
+     }
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "collections.create",
+   "method": "POST",
+   "path": "/api/v1/collections",
+   "min_role": "owner|token:edit",
+   "responses": {
+    "201": {
+     "$ref": "Collection"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "render",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/render",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "url",
+      "version"
+     ],
+     "properties": {
+      "url": {
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "version": {
+      "type": "integer"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "live": {
+      "type": "boolean"
+     },
+     "check": {
+      "type": "string"
+     }
+    }
+   },
+   "note": "The url takes ?figure=<path>&height=<css length> to show one attached figure alone, for use inside an editor. With live and the ID of a passed live.check, the author gets an address that shows one figure of an allowed document, ?figure=<path>, in a frame that cannot reach the network."
+  },
+  {
+   "id": "export",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/export",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "binary": true
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   },
+   "note": "query: format=site|markdown. A zip."
+  },
+  {
+   "id": "import",
+   "method": "POST",
+   "path": "/api/v1/import",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "ImportReport"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    }
+   },
+   "content_type": "application/zip",
+   "note": "Outline Markdown export or a folder of Markdown. Repeating an import does not duplicate."
+  },
+  {
+   "id": "archive",
+   "method": "GET",
+   "path": "/api/v1/archive",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "binary": true
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    }
+   },
+   "note": "Everything, including history and feedback. Never link or token secrets."
+  },
+  {
+   "id": "page.get",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/page",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "anyOf": [
+      {
+       "$ref": "Page"
+      },
+      {
+       "type": "object",
+       "required": [
+        "slug"
+       ],
+       "properties": {
+        "slug": {
+         "type": "null"
+        }
+       }
+      }
+     ]
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "page.put",
+   "method": "PUT",
+   "path": "/api/v1/docs/{doc}/page",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Page"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "slug": {
+      "type": "string"
+     },
+     "audience": {
+      "type": "string"
+     },
+     "version": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "capabilities": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  {
+   "id": "page.delete",
+   "method": "DELETE",
+   "path": "/api/v1/docs/{doc}/page",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "slug"
+     ],
+     "properties": {
+      "slug": {
+       "type": "null"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "connectors.list",
+   "method": "GET",
+   "path": "/api/v1/connectors",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "connectors"
+     ],
+     "properties": {
+      "connectors": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "id",
+         "name",
+         "url"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "url": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "connectors.create",
+   "method": "POST",
+   "path": "/api/v1/connectors",
+   "min_role": "owner",
+   "responses": {
+    "201": {
+     "type": "object",
+     "required": [
+      "id",
+      "name",
+      "url",
+      "tools"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "url": {
+       "type": "string"
+      },
+      "tools": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "name"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "502": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "name",
+     "url"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "headers": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  {
+   "id": "connectors.delete",
+   "method": "DELETE",
+   "path": "/api/v1/connectors/{connector}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "id"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      }
+     }
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "presence",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/presence",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "ok"
+     ],
+     "properties": {
+      "ok": {
+       "type": "boolean"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "client_id"
+    ],
+    "properties": {
+     "client_id": {
+      "type": "string"
+     },
+     "anchor": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "head": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    }
+   },
+   "note": "Sent to open event streams as `presence` {peers}. Kept only while the stream is open."
+  },
+  {
+   "id": "collections.rename",
+   "method": "PATCH",
+   "path": "/api/v1/collections/{collection}",
+   "min_role": "owner|token:edit for a first home_doc_id",
+   "responses": {
+    "200": {
+     "$ref": "Collection"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "home_doc_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "note": "Send name, home_doc_id or both. Only the author renames, replaces or clears."
+  },
+  {
+   "id": "collections.delete",
+   "method": "DELETE",
+   "path": "/api/v1/collections/{collection}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "id"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "note": "Documents stay, without a collection. Agent tokens limited to it are revoked. One with a brief is refused with 409 has_brief."
+  },
+  {
+   "id": "collections.get",
+   "method": "GET",
+   "path": "/api/v1/collections/{collection}",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "$ref": "CollectionPage"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "collections.work",
+   "method": "GET",
+   "path": "/api/v1/collections/{collection}/work",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "CollectionWork"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "identity",
+   "method": "GET",
+   "path": "/api/v1/identity",
+   "min_role": "view",
+   "responses": {
+    "200": {
+     "$ref": "AgentIdentity"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "agents.list",
+   "method": "GET",
+   "path": "/api/v1/agents",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "agents"
+     ],
+     "properties": {
+      "agents": {
+       "type": "array",
+       "items": {
+        "$ref": "AgentProfile"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "agents.create",
+   "method": "POST",
+   "path": "/api/v1/agents",
+   "min_role": "owner",
+   "responses": {
+    "201": {
+     "$ref": "AgentProfile"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "name",
+     "handle"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "handle": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "agents.rename",
+   "method": "PATCH",
+   "path": "/api/v1/agents/{agent}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "AgentProfile"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "agents.disable",
+   "method": "DELETE",
+   "path": "/api/v1/agents/{agent}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "AgentProfile"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "inbox",
+   "method": "GET",
+   "path": "/api/v1/inbox",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "MailList"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "query_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "unread": {
+      "type": "boolean"
+     },
+     "snoozed": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "id": "inbox.set",
+   "method": "PUT",
+   "path": "/api/v1/inbox/{ref}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Mail"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "$ref": "MailAction"
+   }
+  },
+  {
+   "id": "changes",
+   "method": "GET",
+   "path": "/api/v1/changes",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "ChangeList"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "query_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "after": {
+      "type": "string"
+     },
+     "doc_id": {
+      "type": "string"
+     },
+     "thread_id": {
+      "type": "string"
+     },
+     "wait_ms": {
+      "type": "integer"
+     },
+     "project_id": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "threads.get",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/threads/{thread}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "ThreadDetail"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "attachments.get",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/attachments/{attachment}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "binary": true
+    },
+    "206": {
+     "binary": true
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "416": {
+     "binary": true
+    }
+   },
+   "note": "query: download=1 saves it under its name. Range is honoured."
+  },
+  {
+   "id": "projects.list",
+   "method": "GET",
+   "path": "/api/v1/projects",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "ProjectList"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "projects.create",
+   "method": "POST",
+   "path": "/api/v1/projects",
+   "min_role": "edit",
+   "responses": {
+    "200": {
+     "$ref": "Project"
+    },
+    "201": {
+     "$ref": "Project"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "documents"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "brief": {
+      "type": "string"
+     },
+     "requirements": {
+      "type": "string"
+     },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "$ref": "Source"
+      }
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "$ref": "Criterion"
+      }
+     },
+     "expected_revision": {
+      "type": "integer"
+     },
+     "collection_id": {
+      "type": "string"
+     }
+    }
+   },
+   "note": "name is required unless collection_id is given."
+  },
+  {
+   "id": "projects.update",
+   "method": "PUT",
+   "path": "/api/v1/projects/{project}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Project"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "$ref": "ProjectInput"
+   }
+  },
+  {
+   "id": "projects.get",
+   "method": "GET",
+   "path": "/api/v1/projects/{project}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Project"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "query_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "revision": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "id": "projects.check",
+   "method": "POST",
+   "path": "/api/v1/projects/{project}/checks",
+   "min_role": "comment",
+   "responses": {
+    "201": {
+     "$ref": "Report"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "$ref": "RunChecks"
+   }
+  },
+  {
+   "id": "projects.reports",
+   "method": "GET",
+   "path": "/api/v1/projects/{project}/reports",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "ReportList"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "projects.export",
+   "method": "GET",
+   "path": "/api/v1/projects/{project}/export",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "binary": "application/zip"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "projects.threads",
+   "method": "GET",
+   "path": "/api/v1/projects/{project}/threads",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "ProjectThreads"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "projects.threads.create",
+   "method": "POST",
+   "path": "/api/v1/projects/{project}/threads",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Thread"
+    },
+    "201": {
+     "$ref": "Thread"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    },
+    "415": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "comment",
+       "question"
+      ]
+     }
+    }
+   },
+   "multipart": {
+    "message": "the request above as JSON",
+    "file": "one part per file, at most 10, 64 MB each and 100 MB together"
+   }
+  },
+  {
+   "id": "projects.threads.get",
+   "method": "GET",
+   "path": "/api/v1/projects/{project}/threads/{thread}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "ThreadDetail"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "projects.attachments.get",
+   "method": "GET",
+   "path": "/api/v1/projects/{project}/attachments/{attachment}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "binary": true
+    },
+    "206": {
+     "binary": true
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "416": {
+     "binary": true
+    }
+   },
+   "note": "query: download=1 saves it under its name. Range is honoured."
+  },
+  {
+   "id": "projects.threads.reply",
+   "method": "POST",
+   "path": "/api/v1/projects/{project}/threads/{thread}/replies",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Comment"
+    },
+    "201": {
+     "$ref": "Comment"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "413": {
+     "$ref": "Error"
+    },
+    "415": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "after": {
+      "type": "string"
+     }
+    }
+   },
+   "multipart": {
+    "message": "the request above as JSON",
+    "file": "one part per file, at most 10, 64 MB each and 100 MB together"
+   }
+  },
+  {
+   "id": "projects.threads.resolve",
+   "method": "POST",
+   "path": "/api/v1/projects/{project}/threads/{thread}/resolve",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Thread"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "projects.threads.reopen",
+   "method": "POST",
+   "path": "/api/v1/projects/{project}/threads/{thread}/reopen",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Thread"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "orders.list",
+   "method": "GET",
+   "path": "/api/v1/orders",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "OrderList"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "query_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+     "doc_id": {
+      "type": "string"
+     },
+     "project_id": {
+      "type": "string"
+     },
+     "thread_id": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "orders.get",
+   "method": "GET",
+   "path": "/api/v1/orders/{order}",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Order"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "orders.create",
+   "method": "POST",
+   "path": "/api/v1/orders",
+   "min_role": "owner",
+   "responses": {
+    "201": {
+     "$ref": "Order"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "$ref": "OrderInput"
+   }
+  },
+  {
+   "id": "orders.claim",
+   "method": "POST",
+   "path": "/api/v1/orders/{order}/claim",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "OrderClaim"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "$ref": "ClaimInput"
+   }
+  },
+  {
+   "id": "orders.update",
+   "method": "POST",
+   "path": "/api/v1/orders/{order}/actions",
+   "min_role": "comment",
+   "responses": {
+    "200": {
+     "$ref": "Order"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "$ref": "OrderAction"
+   }
+  },
+  {
+   "id": "oauth.resource",
+   "method": "GET",
+   "path": "/.well-known/oauth-protected-resource/mcp",
+   "min_role": "public",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "resource",
+      "authorization_servers",
+      "bearer_methods_supported",
+      "scopes_supported"
+     ],
+     "properties": {
+      "resource": {
+       "type": "string"
+      },
+      "authorization_servers": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "bearer_methods_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "scopes_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   }
+  },
+  {
+   "id": "oauth.root",
+   "method": "GET",
+   "path": "/.well-known/oauth-protected-resource",
+   "min_role": "public",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "resource",
+      "authorization_servers",
+      "bearer_methods_supported",
+      "scopes_supported"
+     ],
+     "properties": {
+      "resource": {
+       "type": "string"
+      },
+      "authorization_servers": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "bearer_methods_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "scopes_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   }
+  },
+  {
+   "id": "oauth.discovery",
+   "method": "GET",
+   "path": "/.well-known/oauth-authorization-server",
+   "min_role": "public",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "issuer",
+      "authorization_endpoint",
+      "registration_endpoint",
+      "token_endpoint",
+      "revocation_endpoint",
+      "authorization_response_iss_parameter_supported",
+      "response_types_supported",
+      "grant_types_supported",
+      "code_challenge_methods_supported",
+      "scopes_supported",
+      "token_endpoint_auth_methods_supported"
+     ],
+     "properties": {
+      "issuer": {
+       "type": "string"
+      },
+      "authorization_endpoint": {
+       "type": "string"
+      },
+      "registration_endpoint": {
+       "type": "string"
+      },
+      "token_endpoint": {
+       "type": "string"
+      },
+      "revocation_endpoint": {
+       "type": "string"
+      },
+      "authorization_response_iss_parameter_supported": {
+       "type": "boolean"
+      },
+      "response_types_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "grant_types_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "code_challenge_methods_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "scopes_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "token_endpoint_auth_methods_supported": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   }
+  },
+  {
+   "id": "oauth.register",
+   "method": "POST",
+   "path": "/oauth/register",
+   "min_role": "public",
+   "responses": {
+    "201": {
+     "type": "object",
+     "required": [
+      "client_id",
+      "client_name",
+      "redirect_uris",
+      "token_endpoint_auth_method",
+      "grant_types",
+      "response_types"
+     ],
+     "properties": {
+      "client_id": {
+       "type": "string"
+      },
+      "client_secret": {
+       "type": "string"
+      },
+      "client_secret_expires_at": {
+       "type": "integer"
+      },
+      "client_id_issued_at": {
+       "type": "integer"
+      },
+      "client_name": {
+       "type": "string"
+      },
+      "redirect_uris": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "token_endpoint_auth_method": {
+       "type": "string",
+       "enum": [
+        "none",
+        "client_secret_basic",
+        "client_secret_post"
+       ]
+      },
+      "grant_types": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "response_types": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "scope": {
+       "type": "string"
+      }
+     }
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "redirect_uris"
+    ],
+    "properties": {
+     "client_name": {
+      "type": "string"
+     },
+     "redirect_uris": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "token_endpoint_auth_method": {
+      "type": "string",
+      "enum": [
+       "none",
+       "client_secret_basic",
+       "client_secret_post"
+      ]
+     },
+     "grant_types": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "response_types": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "scope": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "oauth.authorize",
+   "method": "GET",
+   "path": "/oauth/authorize",
+   "min_role": "public",
+   "responses": {
+    "200": {
+     "binary": "text/html"
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    },
+    "302": {
+     "binary": "empty or sign-in page",
+     "headers": {
+      "Location": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "query_schema": {
+    "type": "object",
+    "required": [
+     "client_id",
+     "redirect_uri",
+     "response_type",
+     "resource",
+     "code_challenge",
+     "code_challenge_method"
+    ],
+    "properties": {
+     "client_id": {
+      "type": "string"
+     },
+     "redirect_uri": {
+      "type": "string"
+     },
+     "response_type": {
+      "type": "string"
+     },
+     "resource": {
+      "type": "string"
+     },
+     "code_challenge": {
+      "type": "string"
+     },
+     "code_challenge_method": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "oauth.consent",
+   "method": "POST",
+   "path": "/oauth/authorize",
+   "min_role": "owner",
+   "responses": {
+    "303": {
+     "binary": "empty or sign-in page",
+     "headers": {
+      "Location": {
+       "type": "string"
+      }
+     }
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "consent",
+     "decision"
+    ],
+    "properties": {
+     "consent": {
+      "type": "string"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "allow",
+       "deny"
+      ]
+     },
+     "agent_id": {
+      "type": "string"
+     },
+     "handle": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "view",
+       "comment",
+       "edit"
+      ]
+     },
+     "collection_id": {
+      "type": "string"
+     }
+    }
+   },
+   "encoding": "application/x-www-form-urlencoded"
+  },
+  {
+   "id": "oauth.token",
+   "method": "POST",
+   "path": "/oauth/token",
+   "min_role": "public",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "access_token",
+      "refresh_token",
+      "token_type",
+      "expires_in",
+      "scope"
+     ],
+     "properties": {
+      "access_token": {
+       "type": "string"
+      },
+      "refresh_token": {
+       "type": "string"
+      },
+      "token_type": {
+       "type": "string"
+      },
+      "expires_in": {
+       "type": "integer"
+      },
+      "scope": {
+       "type": "string"
+      }
+     }
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "grant_type",
+     "resource"
+    ],
+    "properties": {
+     "grant_type": {
+      "type": "string"
+     },
+     "client_id": {
+      "type": "string"
+     },
+     "client_secret": {
+      "type": "string"
+     },
+     "resource": {
+      "type": "string"
+     },
+     "redirect_uri": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "code_verifier": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     }
+    }
+   },
+   "encoding": "application/x-www-form-urlencoded"
+  },
+  {
+   "id": "oauth.revoke",
+   "method": "POST",
+   "path": "/oauth/revoke",
+   "min_role": "public",
+   "responses": {
+    "200": {
+     "binary": "empty"
+    },
+    "400": {
+     "$ref": "OAuthError"
+    },
+    "401": {
+     "$ref": "OAuthError"
+    },
+    "403": {
+     "$ref": "OAuthError"
+    },
+    "429": {
+     "$ref": "OAuthError"
+    },
+    "500": {
+     "$ref": "OAuthError"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "properties": {
+     "client_id": {
+      "type": "string"
+     },
+     "client_secret": {
+      "type": "string"
+     },
+     "token": {
+      "type": "string"
+     },
+     "token_type_hint": {
+      "type": "string"
+     }
+    }
+   },
+   "encoding": "application/x-www-form-urlencoded"
+  },
+  {
+   "id": "subscriptions.list",
+   "method": "GET",
+   "path": "/api/v1/subscriptions",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "subscriptions"
+     ],
+     "properties": {
+      "subscriptions": {
+       "type": "array",
+       "items": {
+        "$ref": "Subscription"
+       }
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "subscriptions.stop",
+   "method": "DELETE",
+   "path": "/api/v1/subscriptions/{subscription}",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "ok"
+     ],
+     "properties": {
+      "ok": {
+       "type": "boolean"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    },
+    "422": {
+     "$ref": "Error"
+    },
+    "429": {
+     "$ref": "Error"
+    },
+    "500": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "live.get",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/live",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Live"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "live.put",
+   "method": "PUT",
+   "path": "/api/v1/docs/{doc}/live",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Live"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "request": {
+    "type": "object",
+    "required": [
+     "files_pin",
+     "collection_id"
+    ],
+    "properties": {
+     "files_pin": {
+      "type": "string"
+     },
+     "collection_id": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "id": "live.delete",
+   "method": "DELETE",
+   "path": "/api/v1/docs/{doc}/live",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "Live"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   }
+  },
+  {
+   "id": "live.work",
+   "method": "GET",
+   "path": "/api/v1/docs/{doc}/live/work",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "$ref": "CollectionWork"
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "query": {
+    "check": "the ID of a passed live.check"
+   }
+  },
+  {
+   "id": "live.check",
+   "method": "POST",
+   "path": "/api/v1/docs/{doc}/live/check",
+   "min_role": "owner",
+   "responses": {
+    "200": {
+     "type": "object",
+     "required": [
+      "id",
+      "url"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "url": {
+       "type": "string"
+      }
+     }
+    },
+    "400": {
+     "$ref": "Error"
+    },
+    "401": {
+     "$ref": "Error"
+    },
+    "403": {
+     "$ref": "Error"
+    },
+    "404": {
+     "$ref": "Error"
+    },
+    "409": {
+     "$ref": "Error"
+    }
+   },
+   "note": "Starts a check that this browser keeps a live figure in. Load url in a frame sandboxed with allow-scripts. It posts {x:1,t:\"checked\",passed} to its parent when done. That is only for show: the server keeps its own answer."
+  }
+ ],
+ "page_runtime": {
+  "base": "/api/v1/pages/{slug}",
+  "identity": "X-Exemplar-Visitor is a secret the visitor's browser keeps. Others only ever see the id derived from it.",
+  "endpoints": [
+   {
+    "method": "POST",
+    "path": "/session",
+    "response": {
+     "render_url": "string",
+     "title": "string",
+     "visitor": {
+      "id": "string",
+      "name": "string",
+      "kind": "string"
+     },
+     "capabilities": "object"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/events",
+    "response": "text/event-stream: db {path}, room {topic,data,from}, peers [{id,name,state}], closed"
+   },
+   {
+    "method": "GET|PUT|DELETE",
+    "path": "/db/{path}",
+    "note": "An even number of segments is a document, {data, updated_at}. An odd number is a collection, {docs:[{path,data,updated_at}]}, with where=[[field,op,value]], order=[field,dir], limit. PUT ?merge=1 merges. users/<id>/… is private to that visitor. author/… is written only by the author."
+   },
+   {
+    "method": "GET|POST",
+    "path": "/assets",
+    "note": "POST raw bytes with ?name=. GET lists."
+   },
+   {
+    "method": "GET",
+    "path": "/assets/{id}"
+   },
+   {
+    "method": "POST",
+    "path": "/room",
+    "request": {
+     "client_id": "string",
+     "state": "object",
+     "emit": {
+      "topic": "string",
+      "data": "any"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/connectors/call",
+    "request": {
+     "connector": "string",
+     "tool": "string",
+     "input": "object"
+    },
+    "note": "403 unless the page declares that connector and tool."
+   },
+   {
+    "method": "POST",
+    "path": "/sample",
+    "request": {
+     "prompt": "string",
+     "system": "string",
+     "max_tokens": "integer"
+    },
+    "note": "404 unless declared and the server has a model configured."
+   },
+   {
+    "method": "POST",
+    "path": "/comments",
+    "request": {
+     "body": "string",
+     "quote": "string"
+    },
+    "note": "Becomes feedback on the document, attributed to the visitor."
+   }
+  ]
+ },
+ "environment": {
+  "EXEMPLAR_EVENT_TWIN": {
+   "type": "string",
+   "default": "",
+   "usage": "Exact http://127.0.0.1:port test twin. Ignored unless URL and bind address are also loopback."
+  },
+  "EXEMPLAR_LIVE_CLIENTS": {
+   "type": "string",
+   "default": "Google Chrome 159 macOS, Microsoft Edge 159 macOS",
+   "usage": "Browsers that may show live work, as brand, major version and platform, separated by commas. List one only after measuring its isolation with browser.py live. \"none\" turns live work off."
+  }
+ }
+}
